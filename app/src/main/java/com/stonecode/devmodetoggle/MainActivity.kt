@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         val raw = getRawUsbSetting()
         textRawValue.text = getString(R.string.raw_value_template, raw)
         requestTileRefresh()
+        UsbDebugWidgetProvider.requestRefresh(this@MainActivity)
     }
 
     private fun hasSecureSettingsPermission(): Boolean =
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
         if (!success) Toast.makeText(this, R.string.toast_toggle_failed, Toast.LENGTH_SHORT).show()
         updateUi()
         requestTileRefresh()
+        UsbDebugWidgetProvider.requestRefresh(this)
     }
 
     private fun copyAdbCommand() {
