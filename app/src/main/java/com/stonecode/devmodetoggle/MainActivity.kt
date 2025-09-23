@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         buttonCopyCommand.setOnClickListener { copyAdbCommand() }
         buttonRefreshStatus.setOnClickListener { refreshStatus() }
         buttonOpenDevOptions.setOnClickListener { openDeveloperOptions() }
-        buttonToggleDevMode.setOnClickListener { toggleDeveloperMode() }
+        buttonToggleDevMode.setOnClickListener { toggleUsbDebug() }
     }
 
     private fun refreshStatus() {
@@ -56,10 +56,10 @@ class MainActivity : ComponentActivity() {
         buttonToggleDevMode.visibility = View.VISIBLE
         textRawValue.visibility = View.VISIBLE
 
-        val enabled = isDeveloperEnabled()
-        textStatus.setText(if (enabled) R.string.status_dev_mode_on else R.string.status_dev_mode_off)
-        buttonToggleDevMode.setText(if (enabled) R.string.btn_toggle_dev_mode_on else R.string.btn_toggle_dev_mode_off)
-        val raw = getRawDevSetting()
+        val enabled = isUsbDebuggingEnabled()
+        textStatus.setText(if (enabled) R.string.status_usb_on else R.string.status_usb_off)
+        buttonToggleDevMode.setText(if (enabled) R.string.btn_toggle_usb_on else R.string.btn_toggle_usb_off)
+        val raw = getRawUsbSetting()
         textRawValue.text = getString(R.string.raw_value_template, raw)
         requestTileRefresh()
     }
@@ -67,18 +67,22 @@ class MainActivity : ComponentActivity() {
     private fun hasSecureSettingsPermission(): Boolean =
         checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    private fun isDeveloperEnabled(): Boolean = getRawDevSetting() == 1
+    private fun isUsbDebuggingEnabled(): Boolean = getRawUsbSetting() == 1
 
-    private fun getRawDevSetting(): Int =
-        Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0)
+    private fun getRawUsbSetting(): Int =
+        Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0)
 
-    private fun toggleDeveloperMode() {
+    private fun toggleUsbDebug() {
         if (!hasSecureSettingsPermission()) {
             Toast.makeText(this, R.string.toast_toggle_failed, Toast.LENGTH_SHORT).show()
             return
         }
-        val newValue = if (isDeveloperEnabled()) 0 else 1
-        val success = Settings.Global.putInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, newValue)
+        val newValue = if (isUsbDebuggingEnabled()) 0 else 1
+        val success = Settings.Global.putInt(contentResolver, Settings.Global.ADB_ENABLED, newValue)
+        if (newValue == 1) {
+            // Keep developer options on to ensure USB debugging remains applicable
+            Settings.Global.putInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+        }
         if (!success) Toast.makeText(this, R.string.toast_toggle_failed, Toast.LENGTH_SHORT).show()
         updateUi()
         requestTileRefresh()
@@ -91,11 +95,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openDeveloperOptions() {
-        try {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-        } catch (_: Exception) {
-            Toast.makeText(this, getString(R.string.toast_open_dev_failed), Toast.LENGTH_SHORT).show()
-        }
+        try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+        catch (_: Exception) { Toast.makeText(this, getString(R.string.toast_open_dev_failed), Toast.LENGTH_SHORT).show() }
     }
 
     private fun requestTileRefresh() {

@@ -1,13 +1,12 @@
 <resources>
     <!-- App & Tile -->
-    <string name="app_name">DeveloperModeToggle</string>
-    <string name="tile_label_dev_mode">Dev Mode</string>
+    <string name="app_name">UsbDebugToggle</string>
+    <string name="tile_label_usb_debug">USB Debug</string>
 
     <!-- Status Messages -->
     <string name="status_permission_denied">WRITE_SECURE_SETTINGS permission not granted.</string>
-    <string name="status_permission_granted">Permission granted. Quick Settings tile is ready.</string>
-    <string name="status_dev_mode_on">Developer Mode is currently ON.</string>
-    <string name="status_dev_mode_off">Developer Mode is currently OFF.</string>
+    <string name="status_usb_on">USB Debugging is currently ON.</string>
+    <string name="status_usb_off">USB Debugging is currently OFF.</string>
 
     <!-- Instructions -->
     <string name="instructions_title">Grant permission using:</string>
@@ -17,15 +16,21 @@
     <string name="btn_copy_command">Copy Command</string>
     <string name="btn_refresh_status">Refresh Status</string>
     <string name="btn_open_dev_options">Open Developer Options</string>
-    <string name="btn_toggle_dev_mode_on">Turn Dev Mode OFF</string>
-    <string name="btn_toggle_dev_mode_off">Turn Dev Mode ON</string>
+    <string name="btn_toggle_usb_on">Turn USB Debugging OFF</string>
+    <string name="btn_toggle_usb_off">Turn USB Debugging ON</string>
 
     <!-- Raw value debug -->
-    <string name="raw_value_template">Raw DEVELOPMENT_SETTINGS_ENABLED value: %1$d</string>
+    <string name="raw_value_template">Raw ADB (usb debugging) value: %1$d</string>
 
     <!-- Toast / Feedback -->
     <string name="toast_copied">Command copied to clipboard</string>
     <string name="toast_refreshed">Status refreshed</string>
     <string name="toast_open_dev_failed">Could not open Developer Options.</string>
     <string name="toast_toggle_failed">Toggle failed (permission or OEM restriction)</string>
+
+    <!-- Widget States -->
+    <string name="widget_usb_debug_on">USB Debug: ON</string>
+    <string name="widget_usb_debug_off">USB Debug: OFF</string>
+    <string name="widget_usb_debug_no_permission">USB Debug: No permission</string>
+    <string name="widget_usb_debug_description">Toggle USB debugging directly from the home screen.</string>
 </resources>

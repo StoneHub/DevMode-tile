@@ -84,7 +84,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="@string/btn_toggle_dev_mode_off"
+            android:text="@string/btn_toggle_usb_off"
             android:visibility="gone" />
 
         <Button
@@ -99,7 +99,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
-            android:text="Add the 'Dev Mode' tile via Quick Settings edit panel if you haven't already."
+            android:text="Add the 'USB Debug' tile via Quick Settings edit panel if you haven't already."
             android:textSize="12sp"
             android:textAlignment="center" />
     </LinearLayout>

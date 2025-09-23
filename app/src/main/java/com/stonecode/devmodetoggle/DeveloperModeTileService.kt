@@ -12,12 +12,14 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
+import com.stonecode.devmodetoggle.UsbDebugWidgetProvider.Companion.requestRefresh
 
-class DeveloperModeTileService : TileService() {
+class DeveloperModeTileService : TileService() { // Keeping class name to avoid manifest change
 
     companion object {
-        private const val TAG = "DevModeTile"
+        private const val TAG = "UsbDebugTile"
         const val ACTION_REFRESH_TILE = "com.example.developermodetoggle.ACTION_REFRESH_TILE"
+        private const val KEY_ADB = Settings.Global.ADB_ENABLED // adb (USB debugging) global key
     }
 
     private val refreshReceiver = object : BroadcastReceiver() {
@@ -47,7 +49,7 @@ class DeveloperModeTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
-        Log.d(TAG, "onStartListening (permission=${hasSecureSettingsPermission()} devEnabled=${isDeveloperEnabled()})")
+        Log.d(TAG, "onStartListening (permission=${hasSecureSettingsPermission()} usbEnabled=${isUsbDebuggingEnabled()})")
         updateTileState()
     }
 
@@ -59,36 +61,44 @@ class DeveloperModeTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val hadPermission = hasSecureSettingsPermission()
-        Log.d(TAG, "onClick (permission=$hadPermission devEnabledBefore=${isDeveloperEnabled()})")
+        Log.d(TAG, "onClick (permission=$hadPermission usbBefore=${isUsbDebuggingEnabled()})")
         if (!hadPermission) {
             Log.w(TAG, "No WRITE_SECURE_SETTINGS permission; ignoring click")
             qsTile?.apply {
                 state = Tile.STATE_UNAVAILABLE
-                label = getString(R.string.tile_label_dev_mode)
+                label = getString(R.string.tile_label_usb_debug)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) subtitle = "No permission"
                 updateTile()
             }
             return
         }
         try {
-            toggleDeveloperOption()
+            toggleUsbDebugging()
         } catch (t: Throwable) {
             Log.e(TAG, "Toggle failed", t)
         }
-        val after = isDeveloperEnabled()
-        Log.d(TAG, "onClick complete (devEnabledAfter=$after)")
+        val after = isUsbDebuggingEnabled()
+        Log.d(TAG, "onClick complete (usbAfter=$after)")
         updateTileState()
     }
 
-    private fun toggleDeveloperOption() {
-        val enabled = isDeveloperEnabled()
+    private fun toggleUsbDebugging() {
+        val enabled = isUsbDebuggingEnabled()
         val newValue = if (enabled) 0 else 1
-        val success = Settings.Global.putInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, newValue)
-        Log.d(TAG, "Toggling dev mode: $enabled -> ${!enabled} (put success=$success)")
+        val success = Settings.Global.putInt(contentResolver, KEY_ADB, newValue)
+        ensureDeveloperOptionsEnabled()
+        Log.d(TAG, "Toggling USB debugging: $enabled -> ${!enabled} (put success=$success)")
+        // Refresh home screen widget
+        requestRefresh(applicationContext)
     }
 
-    private fun isDeveloperEnabled(): Boolean =
-        Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+    private fun ensureDeveloperOptionsEnabled() {
+        val devSetSuccess = Settings.Global.putInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+        Log.d(TAG, "ensureDeveloperOptionsEnabled() forced DEVELOPMENT_SETTINGS_ENABLED=1 (success=$devSetSuccess)")
+    }
+
+    private fun isUsbDebuggingEnabled(): Boolean =
+        Settings.Global.getInt(contentResolver, KEY_ADB, 0) == 1
 
     private fun hasSecureSettingsPermission(): Boolean =
         checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
@@ -96,11 +106,13 @@ class DeveloperModeTileService : TileService() {
     private fun updateTileState() {
         val tile = qsTile ?: return.also { Log.w(TAG, "qsTile null; cannot update") }
         val permission = hasSecureSettingsPermission()
-        val enabled = isDeveloperEnabled()
+        val enabled = isUsbDebuggingEnabled()
         Log.d(TAG, "updateTileState(permission=$permission enabled=$enabled)")
+        // Ensure widget reflects any passive changes
+        requestRefresh(applicationContext)
         if (!permission) {
             tile.state = Tile.STATE_UNAVAILABLE
-            tile.label = getString(R.string.tile_label_dev_mode)
+            tile.label = getString(R.string.tile_label_usb_debug)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = "No permission"
             tile.icon = Icon.createWithResource(this, R.drawable.ic_dev_mode)
             tile.updateTile()
@@ -108,10 +120,10 @@ class DeveloperModeTileService : TileService() {
         }
         tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.label = getString(R.string.tile_label_dev_mode)
+            tile.label = getString(R.string.tile_label_usb_debug)
             tile.subtitle = if (enabled) "On" else "Off"
         } else {
-            tile.label = if (enabled) "Dev Mode (On)" else "Dev Mode (Off)"
+            tile.label = if (enabled) "USB Debug (On)" else "USB Debug (Off)"
         }
         tile.icon = Icon.createWithResource(this, R.drawable.ic_dev_mode)
         tile.updateTile()
