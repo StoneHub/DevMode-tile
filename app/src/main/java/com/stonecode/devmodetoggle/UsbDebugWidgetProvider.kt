@@ -7,21 +7,27 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.View
 import android.widget.RemoteViews
 import android.util.Log
+import androidx.annotation.ColorInt
 
 class UsbDebugWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val TAG = "UsbDebugWidget"
         const val ACTION_TOGGLE_USB = "com.example.developermodetoggle.action.TOGGLE_USB_DEBUG"
-        const val ACTION_REFRESH_USB_WIDGET = "com.example.developermodetoggle.action.REFRESH_USB_WIDGET"
 
         fun requestRefresh(context: Context) {
-            context.sendBroadcast(Intent(ACTION_REFRESH_USB_WIDGET))
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, UsbDebugWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            val intent = Intent(context, UsbDebugWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            }
+            context.sendBroadcast(intent)
         }
     }
 
@@ -32,16 +38,19 @@ class UsbDebugWidgetProvider : AppWidgetProvider() {
                 Log.d(TAG, "Widget toggle clicked")
                 if (hasPermission(context)) {
                     toggleUsb(context)
-                    updateAll(context)
+                    requestRefresh(context)
                 } else {
-                    // Launch app to show instructions
                     val i = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
                     context.startActivity(i)
                 }
             }
-            ACTION_REFRESH_USB_WIDGET, AppWidgetManager.ACTION_APPWIDGET_UPDATE -> {
-                Log.d(TAG, "Widget refresh action: ${intent.action}")
-                updateAll(context)
+            AppWidgetManager.ACTION_APPWIDGET_UPDATE -> {
+                Log.d(TAG, "Widget update action")
+                val ids = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+                if (ids != null) {
+                    val mgr = AppWidgetManager.getInstance(context)
+                    ids.forEach { updateWidget(context, mgr, it) }
+                } else updateAll(context)
             }
         }
     }
@@ -61,17 +70,27 @@ class UsbDebugWidgetProvider : AppWidgetProvider() {
     private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
         val views = RemoteViews(context.packageName, R.layout.widget_usb_debug)
         val hasPerm = hasPermission(context)
-        val enabled = if (hasPerm) isUsbEnabled(context) else false
-
-        val statusText = when {
-            !hasPerm -> context.getString(R.string.widget_usb_debug_no_permission)
-            enabled -> context.getString(R.string.widget_usb_debug_on)
-            else -> context.getString(R.string.widget_usb_debug_off)
+        val enabled = hasPerm && isUsbEnabled(context)
+        val statusText: String
+        @ColorInt val color: Int
+        when {
+            !hasPerm -> {
+                statusText = context.getString(R.string.widget_usb_debug_no_permission)
+                color = 0xFFB00020.toInt() // red
+            }
+            enabled -> {
+                statusText = context.getString(R.string.widget_usb_debug_on)
+                color = 0xFF2E7D32.toInt() // green
+            }
+            else -> {
+                statusText = context.getString(R.string.widget_usb_debug_off)
+                color = 0xFF555555.toInt() // gray
+            }
         }
         views.setTextViewText(R.id.widget_status_text, statusText)
+        views.setInt(R.id.widget_status_text, "setTextColor", color)
         views.setViewVisibility(R.id.widget_progress, View.GONE)
 
-        // PendingIntent for toggle
         val toggleIntent = Intent(context, UsbDebugWidgetProvider::class.java).apply { action = ACTION_TOGGLE_USB }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val pi = PendingIntent.getBroadcast(context, 0, toggleIntent, flags)
@@ -81,7 +100,7 @@ class UsbDebugWidgetProvider : AppWidgetProvider() {
     }
 
     private fun hasPermission(context: Context): Boolean =
-        context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun isUsbEnabled(context: Context): Boolean =
         Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
@@ -89,10 +108,8 @@ class UsbDebugWidgetProvider : AppWidgetProvider() {
     private fun toggleUsb(context: Context) {
         val current = isUsbEnabled(context)
         val newValue = if (current) 0 else 1
-        Settings.Global.putInt(context.contentResolver, Settings.Global.ADB_ENABLED, newValue)
-        if (newValue == 1) {
-            Settings.Global.putInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
-        }
-        Log.d(TAG, "Widget toggled USB debugging: $current -> ${!current}")
+        val put = Settings.Global.putInt(context.contentResolver, Settings.Global.ADB_ENABLED, newValue)
+        if (newValue == 1) Settings.Global.putInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+        Log.d(TAG, "Widget toggled USB debugging: $current -> ${!current} (put=$put)")
     }
 }

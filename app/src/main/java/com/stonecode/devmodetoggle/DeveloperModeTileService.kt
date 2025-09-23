@@ -1,10 +1,6 @@
 package com.stonecode.devmodetoggle
 
 import android.Manifest
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.drawable.Icon
 import android.provider.Settings
 import android.content.pm.PackageManager
@@ -12,34 +8,17 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
+import android.widget.Toast
 import com.stonecode.devmodetoggle.UsbDebugWidgetProvider.Companion.requestRefresh
 
 class DeveloperModeTileService : TileService() { // Keeping class name to avoid manifest change
 
     companion object {
         private const val TAG = "UsbDebugTile"
-        const val ACTION_REFRESH_TILE = "com.example.developermodetoggle.ACTION_REFRESH_TILE"
         private const val KEY_ADB = Settings.Global.ADB_ENABLED // adb (USB debugging) global key
     }
 
-    private val refreshReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            Log.d(TAG, "Received refresh broadcast: ${intent?.action}")
-            updateTileState()
-        }
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        registerReceiver(refreshReceiver, IntentFilter(ACTION_REFRESH_TILE))
-        Log.d(TAG, "onCreate registered receiver for $ACTION_REFRESH_TILE")
-    }
-
-    override fun onDestroy() {
-        unregisterReceiver(refreshReceiver)
-        Log.d(TAG, "onDestroy unregistered receiver")
-        super.onDestroy()
-    }
+    // Removed dynamic broadcast receiver to avoid Android 14+ flag SecurityException.
 
     override fun onTileAdded() {
         super.onTileAdded()
@@ -53,17 +32,13 @@ class DeveloperModeTileService : TileService() { // Keeping class name to avoid 
         updateTileState()
     }
 
-    override fun onStopListening() {
-        super.onStopListening()
-        Log.d(TAG, "onStopListening")
-    }
-
     override fun onClick() {
         super.onClick()
         val hadPermission = hasSecureSettingsPermission()
         Log.d(TAG, "onClick (permission=$hadPermission usbBefore=${isUsbDebuggingEnabled()})")
         if (!hadPermission) {
             Log.w(TAG, "No WRITE_SECURE_SETTINGS permission; ignoring click")
+            Toast.makeText(this, "No permission", Toast.LENGTH_SHORT).show()
             qsTile?.apply {
                 state = Tile.STATE_UNAVAILABLE
                 label = getString(R.string.tile_label_usb_debug)
@@ -74,8 +49,10 @@ class DeveloperModeTileService : TileService() { // Keeping class name to avoid 
         }
         try {
             toggleUsbDebugging()
+            Toast.makeText(this, if (isUsbDebuggingEnabled()) "USB Debug ON" else "USB Debug OFF", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
             Log.e(TAG, "Toggle failed", t)
+            Toast.makeText(this, "Toggle failed", Toast.LENGTH_SHORT).show()
         }
         val after = isUsbDebuggingEnabled()
         Log.d(TAG, "onClick complete (usbAfter=$after)")
