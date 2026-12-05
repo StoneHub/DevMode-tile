@@ -1,0 +1,26 @@
+# Copy to .github/workflows/release.yml in an app repo and set cert-sha256.
+# Push a vX.Y.Z tag whose X.Y.Z equals the app's versionName to publish a
+# release; run it by hand on a branch for a dry run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  # Dry run (build, sign, check; no release) whenever the release setup changes.
+  pull_request:
+    paths: [".github/workflows/release.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: StoneHub/fdroid/.github/workflows/android-release.yml@main
+    with:
+      cert-sha256: "81a0a205020c973ffe47fe450d48b5f6cfb0549e47a37f1a0680fba65d54b841"
+      # module: app
+      # project-dir: .
+      # submodules: "false"
+      # java-version: "17"
+    secrets: inherit

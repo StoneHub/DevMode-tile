@@ -17,7 +17,7 @@ class UsbDebugWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val TAG = "UsbDebugWidget"
-        const val ACTION_TOGGLE_USB = "com.example.developermodetoggle.action.TOGGLE_USB_DEBUG"
+        const val ACTION_TOGGLE_USB = "com.stonecode.devmodetoggle.action.TOGGLE_USB_DEBUG"
 
         fun requestRefresh(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)

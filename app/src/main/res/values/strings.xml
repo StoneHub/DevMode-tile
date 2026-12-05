@@ -1,6 +1,6 @@
 <resources>
     <!-- App & Tile -->
-    <string name="app_name">UsbDebugToggle</string>
+    <string name="app_name">USB Debug Toggle</string>
     <string name="tile_label_usb_debug">USB Debug</string>
 
     <!-- Status Messages -->
@@ -10,7 +10,7 @@
 
     <!-- Instructions -->
     <string name="instructions_title">Grant permission using:</string>
-    <string name="adb_command">adb shell pm grant com.example.developermodetoggle android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="adb_command">adb shell pm grant com.stonecode.devmodetoggle android.permission.WRITE_SECURE_SETTINGS</string>
 
     <!-- Buttons -->
     <string name="btn_copy_command">Copy Command</string>
