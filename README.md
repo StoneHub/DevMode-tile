@@ -1,51 +1,42 @@
-# DeveloperModeToggle
+# USB Debug Toggle (DevMode-tile)
 
-Minimal Android app that exposes a Quick Settings tile to toggle Android Developer Options (Development Settings) on / off.
+Minimal Android app that turns USB debugging (ADB) on and off from a Quick Settings tile, a home-screen widget, or its own screen.
 
 ## Features
-- Quick Settings tile toggles `Settings.Global.DEVELOPMENT_SETTINGS_ENABLED` between 0 / 1.
-- Tile shows state: Active (On) / Inactive (Off); Unavailable when missing permission.
-- Simple launcher activity explaining required ADB permission grant.
+- Quick Settings tile "USB Debug" toggles `Settings.Global.ADB_ENABLED` between 0 and 1. It shows On / Off, or Unavailable while the permission is missing.
+- Turning USB debugging on also turns Developer Options on (`Settings.Global.DEVELOPMENT_SETTINGS_ENABLED`), since USB debugging needs them.
+- Home-screen widget that shows the current state and toggles it with a tap.
+- App screen with the current state, a toggle button, a shortcut to Developer Options, and the ADB command that grants the permission.
 
-## Application Id vs Package
-Source code package: `com.stonecode.devmodetoggle`  
-Runtime applicationId (used for ADB / Play, etc.): `com.example.developermodetoggle`
+## Install
+Signed APKs are attached to the [GitHub releases](https://github.com/StoneHub/DevMode-tile/releases) and published in Monroe's F-Droid repo (https://monroes.tech/fdroid/repo).
 
-## Grant Required Permission
-The app needs the privileged `WRITE_SECURE_SETTINGS` permission (cannot be requested at runtime). Grant it via ADB:
+Application id: `com.stonecode.devmodetoggle`
+
+## Grant the required permission
+The app needs the privileged `WRITE_SECURE_SETTINGS` permission, which Android does not let an app request at runtime. Grant it once from a computer over ADB:
 ```
-adb shell pm grant com.example.developermodetoggle android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant com.stonecode.devmodetoggle android.permission.WRITE_SECURE_SETTINGS
 ```
-After granting, reopen (or bring to foreground) the app to see the updated status.
+Then reopen the app to see the updated status. The app screen shows this command and can copy it.
 
-## Using the Quick Settings Tile
-1. Pull down the notification shade fully to edit Quick Settings.
-2. Tap the edit (pencil) icon.
-3. Drag the "Dev Mode" tile into the active tiles area.
-4. Tap the tile to toggle Developer Options.
+Turning USB debugging off from the tile ends the ADB connection, but the permission stays granted.
 
-States:
-- On: Developer Options enabled.
-- Off: Developer Options disabled.
-- No permission (Unavailable): Grant the permission first.
+## Using the Quick Settings tile
+1. Pull down the notification shade fully and tap the edit (pencil) icon.
+2. Drag the "USB Debug" tile into the active tiles.
+3. Tap the tile to toggle USB debugging.
 
 ## Build
-From project root (Windows CMD):
 ```
-gradlew.bat assembleDebug
+./gradlew :app:assembleDebug
 ```
 APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
-## Notes
-- Min SDK: 24
-- Subtitle support guarded by API level; appears only where platform supports it.
-- Compose dependencies remain but are unused; you can remove them for an even leaner build (see Optional Cleanup below).
+Releases are built and signed by `.github/workflows/release.yml`, which calls the shared [`StoneHub/fdroid` android-release workflow](https://github.com/StoneHub/fdroid/blob/main/.github/workflows/android-release.yml). Push a `vX.Y.Z` tag equal to `versionName` (with a higher `versionCode` than the last release) to publish one. The signing key lives in the repo's `ANDROID_*` Actions secrets and Monroe's Keychain, never in the repo.
 
-## Optional Cleanup (Not yet applied)
-Remove Compose to slim the build:
-1. Delete `alias(libs.plugins.kotlin.compose)` plugin and `buildFeatures { compose = true }`.
-2. Remove Compose dependencies from `build.gradle.kts`.
-3. Remove any unused Compose preview/test dependencies.
+## Notes
+- Min SDK 24. The tile subtitle appears on Android 10 and newer.
 
 ## License
-Add a license file if distributing.
+MIT, see [LICENSE](LICENSE).

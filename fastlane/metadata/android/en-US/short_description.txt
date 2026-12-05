@@ -1,0 +1,1 @@
+Turn USB debugging on and off from a Quick Settings tile or home-screen widget

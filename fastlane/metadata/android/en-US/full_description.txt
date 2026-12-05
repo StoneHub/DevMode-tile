@@ -1,0 +1,11 @@
+<p>USB Debug Toggle turns Android's USB debugging (ADB) on and off without opening Developer Options.</p>
+<ul>
+<li>A "USB Debug" Quick Settings tile shows whether USB debugging is on or off and switches it with a tap.</li>
+<li>A home-screen widget shows the same state and toggles it with a tap.</li>
+<li>The app screen shows the current state, a toggle button and a shortcut to Developer Options.</li>
+<li>Turning USB debugging on also turns Developer Options on, since USB debugging needs them.</li>
+</ul>
+<p>The app changes a protected system setting, so it needs the WRITE_SECURE_SETTINGS permission. Android does not let apps request it, so you grant it once from a computer:</p>
+<p><tt>adb shell pm grant com.stonecode.devmodetoggle android.permission.WRITE_SECURE_SETTINGS</tt></p>
+<p>Until then the tile shows as unavailable and the app screen shows the command, with a button to copy it. The app has no internet access and collects no data.</p>
+<p>Requires Android 7.0 or newer.</p>
